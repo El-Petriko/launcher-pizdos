@@ -1,0 +1,75 @@
+/* keepass-pizdos · tokeni de design „Oțel” (aprobați 2026-11-17, valul A).
+   Întunecat implicit; luminos doar cu data-theme="light" pe <html>.
+   Fonturi: IBM Plex Sans + IBM Plex Mono (servite local în valul B, nu de pe Google). */
+:root {
+  color-scheme: dark;
+  /* culori */
+  --bg: #080b10;
+  --surface: #11161e;
+  --surface-2: #171d27;
+  --line: #222b38;
+  --fg: #e4e9f0;
+  --fg-2: #8a96a8;
+  --accent: #6f8dff;
+  --accent-fg: #081232;
+  --accent-soft: #18223f;
+  --ok: #4cc68c;
+  --warn: #e0a948;
+  --danger: #ff6b6b;
+  --skel: #1f2733;
+  --glass: rgb(17 22 30 / .72);
+  --hi: rgb(255 255 255 / .07);
+  --sh-c: 0 0 0;
+  --tile-l: .32; --tile-c: .04;           /* oklch(var(--tile-l) var(--tile-c) <hue>) pentru iconițele intrărilor */
+
+  /* tipografie */
+  --font-ui: "IBM Plex Sans", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --font-display: "Oxanium", var(--font-ui);
+  --label-track: .12em;
+  --display-w: 600;
+  --display-track: -.01em;
+
+  /* spațiere */
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px; --s-6: 32px; --s-7: 48px;
+
+  /* raze */
+  --r-1: 3px; --r-2: 5px; --r-3: 8px; --r-4: 12px; --r-btn: var(--r-3);
+
+  /* umbre */
+  --sh-1: 0 0 0 1px var(--line);
+  --sh-2: 0 1px 2px rgb(var(--sh-c) / .06), 0 0 0 1px var(--line);
+  --sh-3: 0 16px 40px -8px rgb(var(--sh-c) / .22), 0 0 0 1px var(--line);
+
+  /* mișcare: scurtă, fără rebound */
+  --dur-1: 70ms;   /* apăsare */
+  --dur-2: 120ms;  /* hover, culori, toast out */
+  --dur-3: 180ms;  /* liste (flip), pop, toast in */
+  --dur-4: 260ms;  /* ecrane, sheet */
+  --ease-out: cubic-bezier(.2, .8, .2, 1);
+  --ease-io: cubic-bezier(.4, 0, .2, 1);
+  --ease-spring: cubic-bezier(.2, .8, .2, 1);
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #e9edf2;
+  --surface: #fff;
+  --surface-2: #f4f6f9;
+  --line: #d6dce5;
+  --fg: #111722;
+  --fg-2: #566174;
+  --accent: #2a56d8;
+  --accent-fg: #fff;
+  --accent-soft: #e2e9fb;
+  --ok: #1d8556;
+  --warn: #9a640f;
+  --danger: #c62f2f;
+  --skel: #e3e8ef;
+  --glass: rgb(255 255 255 / .8);
+  --hi: rgb(255 255 255 / .6);
+  --sh-c: 16 24 40;
+  --tile-l: .92; --tile-c: .035;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur-1: 0ms; --dur-2: 0ms; --dur-3: 0ms; --dur-4: 0ms; }
+}

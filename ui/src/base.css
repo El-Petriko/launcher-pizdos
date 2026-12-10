@@ -1,0 +1,16 @@
+* { box-sizing: border-box }
+html, body, #app { height: 100%; margin: 0; overflow: hidden }
+body { background: var(--bg); color: var(--fg); font: 15px/1.45 var(--font-ui); -webkit-font-smoothing: antialiased; user-select: none }
+button, input { font: inherit; color: inherit }
+
+.label { font: 600 11px/1.2 var(--font-display); text-transform: uppercase; letter-spacing: var(--label-track); color: var(--fg-2) }
+:focus-visible { outline: 2px solid var(--acc, var(--accent)); outline-offset: 2px }
+
+/* V2: the one button style (dialogs, empty state); header pills are .chip/.icon in App */
+.btn { display: inline-flex; align-items: center; gap: 6px; padding: 9px 18px; border: 0; border-radius: var(--r-btn); cursor: pointer; background: var(--surface-2); color: var(--fg); box-shadow: var(--sh-1); transition: filter var(--dur-2), transform var(--dur-1) }
+.btn:hover { filter: brightness(1.2) }
+.btn:active { transform: scale(.97); filter: brightness(.95) }
+.btn:disabled { opacity: .5; cursor: default; filter: none; transform: none }
+.btn.primary { background: var(--acc); color: var(--acc-fg, #0c1016); box-shadow: none; font-weight: 600 }
+.btn.danger { background: var(--danger); color: #fff; font-weight: 600; box-shadow: none }
+.btn.small { padding: 3px 10px; margin-left: 8px; font-size: 12px }

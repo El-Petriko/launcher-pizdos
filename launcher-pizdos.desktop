@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Launcher Pizdos
+GenericName=Game Launcher
+Comment=Jocuri Windows pe Linux prin umu-run și GE-Proton
+Exec=launcher-pizdos
+Icon=launcher-pizdos
+Terminal=false
+Categories=Game;
+StartupWMClass=launcher-pizdos

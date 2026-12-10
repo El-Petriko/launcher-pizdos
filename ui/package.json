@@ -1,0 +1,22 @@
+{
+  "name": "launcher-pizdos-ui",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "test": "node test/list.test.mjs && node test/gamepad.test.mjs && node test/bg.test.mjs"
+  },
+  "dependencies": {
+    "@fontsource/ibm-plex-mono": "5.3.0",
+    "@fontsource/ibm-plex-sans": "5.3.0",
+    "@fontsource/oxanium": "^5.3.1",
+    "@lucide/svelte": "^1.74.0",
+    "@tauri-apps/api": "2.12.5"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "7.3.1",
+    "svelte": "5.57.3",
+    "vite": "8.3.8"
+  }
+}
