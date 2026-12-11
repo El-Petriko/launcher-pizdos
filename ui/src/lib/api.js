@@ -222,4 +222,15 @@ export const setArtFile = (slug, kind, path) => (tauri ? inv('set_art_file', { s
 /** Local trimmed copy of a logo for the picker preview (path), or null without Tauri. One of url / path. */
 export const logoPreview = (slug, url, path) => (tauri ? inv('logo_preview', { slug, url, path }) : Promise.resolve(null));
 export const setLogoScale = (slug, scale) => (tauri ? inv('set_logo_scale', { slug, scale }) : wait(200).then(() => { fake.find(g => g.slug === slug).logo_scale = scale; }));
+/** Logo as an object URL safe to draw on a canvas (bytes over IPC, not cover://); null when the game has none. */
+export const logoBlobUrl = async slug => {
+  if (!tauri) { const g = fake.find(g => g.slug === slug); return g?.has_logo ? fakeLogo(g.name, g.accent) : null; }
+  const b = await inv('logo_bytes', { slug }).catch(() => null);
+  return b ? URL.createObjectURL(new Blob([b], { type: 'image/png' })) : null;
+};
+/** Saves a canvas-drawn PNG (Blob) as the game's logo. */
+export const saveLogoPng = async (slug, blob) => {
+  if (!tauri) { await wait(300); fake.find(g => g.slug === slug).has_logo = true; return; }
+  return inv('save_logo_png', { slug, png: Array.from(new Uint8Array(await blob.arrayBuffer())) });
+};
 export const fileUrl = path => (tauri ? `cover://localhost/_file?path=${encodeURIComponent(path)}` : `/@fs${__DEV_COVERS__}/${fake[0].slug}.png`);

@@ -3,6 +3,7 @@
 ## Nelansat
 - Logo-urile au aceeași greutate vizuală: mărime după arie, marginile transparente decupate la salvare.
 - Mărime logo pe joc (S / M / L / XL), aleasă cu preview în „Alege logo”.
+- „Desenează…” la logo: pensulă, radieră, culoare, mărime, anulare; desenul se salvează ca logo.
 
 ## 1.0
 - Instalare reproductibilă: `PKGBUILD` (dependențele declarate, `.desktop` și iconiță instalate ca fișiere), `update.sh`, `smoke.sh`.

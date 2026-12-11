@@ -260,6 +260,30 @@ async fn logo_preview(slug: String, url: Option<String>, path: Option<String>) -
     .await
 }
 
+/// The game's logo file as bytes, for the paint dialog (a canvas fed from cover:// would be tainted and unsaveable).
+#[tauri::command]
+fn logo_bytes(slug: String) -> Result<tauri::ipc::Response, String> {
+    check_slug(&slug)?;
+    let p = game::logo_path(&game::config_dir(), &slug).ok_or("jocul nu are logo")?;
+    std::fs::read(&p).map(tauri::ipc::Response::new).map_err(|e| e.to_string())
+}
+
+/// Saves a PNG drawn in the paint dialog as the game's logo (trimmed like any logo).
+#[tauri::command]
+async fn save_logo_png(slug: String, png: Vec<u8>) -> Result<(), String> {
+    check_slug(&slug)?;
+    blocking(move || {
+        let d = game::cache_dir();
+        std::fs::create_dir_all(&d).map_err(|e| e.to_string())?;
+        let tmp = d.join(format!("paint-{slug}.png"));
+        std::fs::write(&tmp, png).map_err(|e| e.to_string())?;
+        let r = game::set_logo(&game::config_dir(), &slug, &tmp);
+        let _ = std::fs::remove_file(&tmp);
+        r
+    })
+    .await
+}
+
 /// Saves only the logo size step of a game.
 #[tauri::command]
 fn set_logo_scale(slug: String, scale: f32) -> Result<(), String> {
@@ -428,7 +452,7 @@ pub fn run() -> Result<(), String> {
             );
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![games, problems, toggle_favorite, play, running, quit, fps, probe, entry, stop, prefix_tool, save_entry, protons, fetch_art, install, install_route, create, game_sizes, remove_game, browse, sgdb_search, sgdb_images, set_art_url, set_art_file, logo_preview, set_logo_scale, rescan_exes, cancel_install])
+        .invoke_handler(tauri::generate_handler![games, problems, toggle_favorite, play, running, quit, fps, probe, entry, stop, prefix_tool, save_entry, protons, fetch_art, install, install_route, create, game_sizes, remove_game, browse, sgdb_search, sgdb_images, set_art_url, set_art_file, logo_preview, set_logo_scale, logo_bytes, save_logo_png, rescan_exes, cancel_install])
         // Alt+F4, the X and the taskbar all arrive here: ask in the UI instead of closing.
         .on_window_event(|w, e| {
             if let tauri::WindowEvent::CloseRequested { api, .. } = e {

@@ -14,6 +14,7 @@
   import Dialog from './lib/ui/Dialog.svelte';
   import PathInput from './lib/ui/PathInput.svelte';
   import ArtPicker from './lib/ui/ArtPicker.svelte';
+  import LogoPaint from './lib/ui/LogoPaint.svelte';
   import ContextMenu from './lib/ui/ContextMenu.svelte';
   import Toasts from './lib/ui/Toasts.svelte';
   import LaunchOverlay from './lib/ui/LaunchOverlay.svelte';
@@ -37,6 +38,7 @@
   let nowT = $state(Date.now());
   let dragging = $state(false);
   let searchEl;
+  let paint = $state(false); // logo paint dialog on top of the settings dialog
   let picker = $state(null); // 'cover' | 'hero' | 'logo': art picker on top of the settings dialog
   let snd = $state(sound.isOn()); // UI sounds on/off
   let alt = $state(null); // log dialog, "Încearcă alt exe": { slug, g, alts, busy, err }
@@ -630,7 +632,7 @@
           <figure class="hero lg">
             {#if entGame?.has_logo}<img src={api.art(ent.slug, 'logo', artV)} alt="Logo" onerror={() => miss(ent.slug, 'logo')} />{:else}<span class="noimg">fără logo</span>{/if}
             <figcaption>Logo</figcaption>
-            <button class="btn" onclick={() => (picker = 'logo')}>Alege…</button>
+            <div class="two"><button class="btn" onclick={() => (picker = 'logo')}>Alege…</button><button class="btn" onclick={() => (paint = true)}>Desenează…</button></div>
           </figure>
         </div>
         <div class="form">
@@ -654,6 +656,12 @@
     scale={entGame?.logo_scale ?? 1}
     onapplied={async sc => { if (picker === 'logo') ent.g.logo_scale = sc; artV++; await reload(); toast(`${ent.g.name}: ${{ cover: 'copertă aplicată', hero: 'hero aplicat', logo: 'logo aplicat' }[picker]}`, { icon: ImageDown }); }}
     onclose={() => (picker = null)} />
+{/if}
+
+{#if paint && ent}
+  <LogoPaint slug={ent.slug} name={ent.g.name} accent={entGame?.accent}
+    onsaved={async () => { artV++; await reload(); toast(`${ent.g.name}: logo desenat salvat`, { icon: ImageDown }); }}
+    onclose={() => (paint = false)} />
 {/if}
 
 <Dialog open={dlg === 'remove'} locked={rm?.busy} title={rm ? `Elimină ${rm.g.name}?` : ''} onclose={() => (dlg = null)}>
@@ -885,6 +893,7 @@
   .artprev figure:not(.hero) :is(img, .noimg) { aspect-ratio: 2 / 3; object-fit: cover }
   .artprev figure.hero :is(img, .noimg) { aspect-ratio: 16 / 9; object-fit: cover }
   .artprev figcaption { margin: 4px 0 6px }
+  .artprev .two { display: flex; gap: 6px; justify-content: center }
   .rmq { margin: 0 0 var(--s-2) }
   .rmc { display: flex; align-items: flex-start; gap: 10px; margin-top: 8px; color: var(--fg) }
   .rmc.off { color: var(--fg-2) }
