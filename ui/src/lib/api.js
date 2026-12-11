@@ -12,7 +12,7 @@ const fake = ['Cyber Drift', 'Iron Lantern', 'Moss Kingdom', 'Neon Tide', 'Hollo
     return {
       slug: 'dummy-' + name.toLowerCase().replaceAll(' ', '-'), name,
       playtime_secs: played ? n * 5400 + 600 : 0, last_played: played ? now() - n * DAY : 0,
-      favorite: played && i % 2 === 0, has_cover: !long, has_hero: false, has_logo: i % 3 === 0, exe_missing: true, accent: COLORS[i % 8], // has_logo: cyber-drift, neon-tide, frost-engine
+      favorite: played && i % 2 === 0, has_cover: !long, has_hero: false, has_logo: i % 3 === 0, logo_scale: 1, exe_missing: true, accent: COLORS[i % 8], // has_logo: cyber-drift, neon-tide, frost-engine
       days: Array.from({ length: 7 }, (_, d) => (played && 6 - d === n ? 3600 : 0)),
       weeks: [0, 0, 0, played ? 3600 + n * 1800 : 0],
       history: Array.from({ length: 365 }, (_, d) => (played && (d * 7 + n * 3) % 11 === 0 ? 900 * ((d + n) % 6 + 1) : 0)),
@@ -80,7 +80,8 @@ export function onCloseRequested(f) {
 export const quit = () => (tauri ? inv('quit') : Promise.resolve(void (document.body.dataset.quit = '1')));
 
 /** Fake logo: wide transparent SVG with the name, in the game's accent (or a given colour). */
-const fakeLogo = (text, color) => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="600" height="200"><text x="300" y="115" font-family="sans-serif" font-size="64" font-weight="800" text-anchor="middle" fill="${color}" stroke="#000" stroke-width="2">${text.replace(/&/g, '&amp;').replace(/</g, '&lt;').slice(0, 14)}</text></svg>`);
+// Tight width (text length): fake logos get different aspect ratios, like real ones, so same-area sizing shows.
+const fakeLogo = (text, color, n = Math.min(14, text.length)) => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${n * 40 + 20}" height="90"><text x="${n * 20 + 10}" y="68" font-family="sans-serif" font-size="64" font-weight="800" text-anchor="middle" fill="${color}" stroke="#000" stroke-width="2">${text.replace(/&/g, '&amp;').replace(/</g, '&lt;').slice(0, 14)}</text></svg>`);
 /** Image URL for a cover (kind = 'cover' | 'hero' | 'logo'); v changes after new artwork so the webview refetches. */
 export const art = (slug, kind = 'cover', v = 0) => {
   if (tauri) return `cover://localhost/${slug}?v=${v}${kind === 'hero' ? '&hero' : kind === 'logo' ? '&logo' : ''}`;
@@ -146,7 +147,7 @@ export const installRoute = src => (tauri ? inv('install_route', { src }) : Prom
 export const create = (slug, name, prefix, proton, exe) => {
   if (tauri) return inv('create', { slug, name, prefix, proton, exe });
   entries[slug] = { name, exe, prefix, proton, game_id: 'umu-0', args: [], env: {}, prime: true, mangohud: false, gamemode: false };
-  fake.push({ slug, name, playtime_secs: 0, last_played: 0, favorite: false, has_cover: false, has_hero: false, has_logo: false, exe_missing: true, accent: '#6f8dff', days: Array(7).fill(0), weeks: Array(4).fill(0), history: Array(365).fill(0) });
+  fake.push({ slug, name, playtime_secs: 0, last_played: 0, favorite: false, has_cover: false, has_hero: false, has_logo: false, logo_scale: 1, exe_missing: true, accent: '#6f8dff', days: Array(7).fill(0), weeks: Array(4).fill(0), history: Array(365).fill(0) });
   return Promise.resolve('coperți: lipsește cheia SteamGridDB');
 };
 
@@ -218,4 +219,7 @@ const fakeSet = (slug, kind) => wait(500).then(() => { if (kind === 'logo') fake
 export const setArtUrl = (slug, kind, url) => (tauri ? inv('set_art_url', { slug, kind, url }) : fakeSet(slug, kind));
 export const setArtFile = (slug, kind, path) => (tauri ? inv('set_art_file', { slug, kind, path }) : fakeSet(slug, kind));
 /** webview URL of a local image file. */
+/** Local trimmed copy of a logo for the picker preview (path), or null without Tauri. One of url / path. */
+export const logoPreview = (slug, url, path) => (tauri ? inv('logo_preview', { slug, url, path }) : Promise.resolve(null));
+export const setLogoScale = (slug, scale) => (tauri ? inv('set_logo_scale', { slug, scale }) : wait(200).then(() => { fake.find(g => g.slug === slug).logo_scale = scale; }));
 export const fileUrl = path => (tauri ? `cover://localhost/_file?path=${encodeURIComponent(path)}` : `/@fs${__DEV_COVERS__}/${fake[0].slug}.png`);

@@ -1,5 +1,9 @@
 # Istoric versiuni
 
+## Nelansat
+- Logo-urile au aceeași greutate vizuală: mărime după arie, marginile transparente decupate la salvare.
+- Mărime logo pe joc (S / M / L / XL), aleasă cu preview în „Alege logo”.
+
 ## 1.0
 - Instalare reproductibilă: `PKGBUILD` (dependențele declarate, `.desktop` și iconiță instalate ca fișiere), `update.sh`, `smoke.sh`.
 - `launcher-pizdos --help` / `--version`; slug-urile din CLI sunt validate.

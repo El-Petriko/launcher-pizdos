@@ -317,6 +317,7 @@ fn save_extracted(j: &Job) -> Result<(), String> {
         mangohud: false,
         gamemode: false,
         exe_alts: vec![],
+        logo_scale: 1.0,
     };
     game::save(j.config, slug, &g).map_err(|e| e.to_string())?;
     let _ = crate::setup::rescan(j.config, slug);

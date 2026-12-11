@@ -29,6 +29,16 @@ pub struct Game {
     /// Other exes found next to the game (absolute paths, without `exe`), max 15; see `setup::rescan`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub exe_alts: Vec<String>,
+    /// Logo size step in the UI (0.75 / 1 / 1.25 / 1.5), on top of the automatic same-area sizing.
+    #[serde(default = "one", skip_serializing_if = "is_one")]
+    pub logo_scale: f32,
+}
+
+fn one() -> f32 {
+    1.0
+}
+fn is_one(v: &f32) -> bool {
+    *v == 1.0
 }
 
 fn default_id() -> String {
@@ -43,6 +53,9 @@ pub fn home() -> PathBuf {
 }
 pub fn config_dir() -> PathBuf {
     std::env::var_os("LPZ_CONFIG_DIR").map(PathBuf::from).unwrap_or_else(|| home().join(".config/launcher-pizdos"))
+}
+pub fn cache_dir() -> PathBuf {
+    std::env::var_os("LPZ_CACHE_DIR").map(PathBuf::from).unwrap_or_else(|| home().join(".cache/launcher-pizdos"))
 }
 pub fn state_dir() -> PathBuf {
     std::env::var_os("LPZ_STATE_DIR").map(PathBuf::from).unwrap_or_else(|| home().join(".local/state/launcher-pizdos"))
@@ -113,9 +126,34 @@ pub fn set_cover(config: &std::path::Path, slug: &str, img: &std::path::Path) ->
     set_art(config, "covers", slug, img)
 }
 
-/// Logo is copied as is (no resize: it is a transparent PNG).
+/// Logo: transparent border cropped (`art::trim_alpha`), saved as `logos/<slug>.png`; undecodable files are copied as is.
 pub fn set_logo(config: &std::path::Path, slug: &str, img: &std::path::Path) -> Result<(), String> {
-    set_art(config, "logos", slug, img)
+    let Ok(i) = image::open(img) else { return set_art(config, "logos", slug, img) };
+    let d = config.join("logos");
+    std::fs::create_dir_all(&d).map_err(|e| e.to_string())?;
+    let out = d.join(format!("{slug}.png.tmp"));
+    crate::art::trim_alpha(i).save_with_format(&out, image::ImageFormat::Png).map_err(|e| e.to_string())?;
+    for e in COVER_EXT {
+        let _ = std::fs::remove_file(d.join(format!("{slug}.{e}")));
+    }
+    std::fs::rename(&out, d.join(format!("{slug}.png"))).map_err(|e| e.to_string())
+}
+
+/// Trimmed copy of a logo for the picker preview: `<cache>/logo-prev/<n>.png` (older previews are removed).
+pub fn logo_preview(img: &std::path::Path) -> Result<PathBuf, String> {
+    static N: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+    let d = cache_dir().join("logo-prev");
+    std::fs::create_dir_all(&d).map_err(|e| e.to_string())?;
+    let old = std::time::SystemTime::now() - std::time::Duration::from_secs(600);
+    for f in std::fs::read_dir(&d).into_iter().flatten().flatten() {
+        if f.metadata().and_then(|m| m.modified()).is_ok_and(|t| t < old) {
+            let _ = std::fs::remove_file(f.path());
+        }
+    }
+    let i = image::open(img).map_err(|e| format!("{}: {e}", img.display()))?;
+    let out = d.join(format!("{}-{}.png", std::process::id(), N.fetch_add(1, std::sync::atomic::Ordering::Relaxed)));
+    crate::art::trim_alpha(i).save_with_format(&out, image::ImageFormat::Png).map_err(|e| e.to_string())?;
+    Ok(out)
 }
 
 /// Like a cover, but an image wider than 1920 px is resized to 1920 wide and saved as `heroes/<slug>.jpg` (q90).
@@ -188,6 +226,7 @@ pub fn sample() -> Game {
         mangohud: false,
         gamemode: false,
         exe_alts: vec![],
+        logo_scale: 1.0,
     }
 }
 

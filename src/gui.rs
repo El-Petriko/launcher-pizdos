@@ -12,6 +12,7 @@ struct GameView {
     has_cover: bool,
     has_hero: bool,
     has_logo: bool,
+    logo_scale: f32,
     exe_missing: bool,
     /// Dominant cover colour as #rrggbb (Oțel blue without a cover).
     accent: String,
@@ -57,6 +58,7 @@ fn games_now() -> Vec<GameView> {
                 has_cover: game::cover_path(&cfg, &slug).is_some(),
                 has_hero: game::hero_path(&cfg, &slug).is_some(),
                 has_logo: game::logo_path(&cfg, &slug).is_some(),
+                logo_scale: g.logo_scale,
                 exe_missing: !std::path::Path::new(&g.exe).exists(),
                 days: state::per_day(std::iter::once(&e), now, 7),
                 history: state::per_day(std::iter::once(&e), now, 365),
@@ -235,6 +237,39 @@ async fn set_art_file(slug: String, kind: String, path: String) -> Result<(), St
     .await
 }
 
+/// Trimmed local copy of a logo (SteamGridDB `url` or local `path`) for the picker preview; returns its path.
+#[tauri::command]
+async fn logo_preview(slug: String, url: Option<String>, path: Option<String>) -> Result<String, String> {
+    check_slug(&slug)?;
+    blocking(move || {
+        use std::hash::{Hash, Hasher};
+        match (url, path) {
+            (Some(u), _) => {
+                let mut h = std::collections::hash_map::DefaultHasher::new();
+                u.hash(&mut h); // one file per url: fast arrow-key browsing does not race on a shared download
+                let src = crate::sgdb::download(&u, &slug, &format!("logo-src-{:x}", h.finish()))?;
+                let r = game::logo_preview(&src);
+                let _ = std::fs::remove_file(&src);
+                r
+            }
+            (_, Some(p)) => game::logo_preview(std::path::Path::new(&game::expand_tilde(&p))),
+            _ => Err("lipsește imaginea".into()),
+        }
+        .map(|p| p.display().to_string())
+    })
+    .await
+}
+
+/// Saves only the logo size step of a game.
+#[tauri::command]
+fn set_logo_scale(slug: String, scale: f32) -> Result<(), String> {
+    check_slug(&slug)?;
+    if !(0.5..=2.0).contains(&scale) { return Err(format!("mărime invalidă: {scale}")); }
+    let mut g = entry(slug.clone())?;
+    g.logo_scale = scale;
+    game::save(&game::config_dir(), &slug, &g).map_err(|e| e.to_string())
+}
+
 /// Native file dialog. kind = file | dir | exe | image; `start` opens it there (or in the nearest existing parent).
 #[tauri::command]
 async fn browse(app: tauri::AppHandle, kind: String, start: Option<String>) -> Result<Option<String>, String> {
@@ -393,7 +428,7 @@ pub fn run() -> Result<(), String> {
             );
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![games, problems, toggle_favorite, play, running, quit, fps, probe, entry, stop, prefix_tool, save_entry, protons, fetch_art, install, install_route, create, game_sizes, remove_game, browse, sgdb_search, sgdb_images, set_art_url, set_art_file, rescan_exes, cancel_install])
+        .invoke_handler(tauri::generate_handler![games, problems, toggle_favorite, play, running, quit, fps, probe, entry, stop, prefix_tool, save_entry, protons, fetch_art, install, install_route, create, game_sizes, remove_game, browse, sgdb_search, sgdb_images, set_art_url, set_art_file, logo_preview, set_logo_scale, rescan_exes, cancel_install])
         // Alt+F4, the X and the taskbar all arrive here: ask in the UI instead of closing.
         .on_window_event(|w, e| {
             if let tauri::WindowEvent::CloseRequested { api, .. } = e {

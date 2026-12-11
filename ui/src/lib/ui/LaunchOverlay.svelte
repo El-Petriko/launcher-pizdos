@@ -4,6 +4,7 @@
   import { fade } from 'svelte/transition';
   import * as api from '../api.js';
   import { reduced, dur, ease } from '../motion.js';
+  import { logoFit } from '../logo.js';
   let { g, from, artV = 0, onclose } = $props();
   let bg, cov, msg;
   onMount(() => {
@@ -29,7 +30,7 @@
       {#if g.has_cover}<img src={api.art(g.slug, 'cover', artV)} alt="" />
       {:else}<span class="ph">{g.name.split(' ').map(w => w[0]).join('').slice(0, 3)}</span>{/if}
     </div>
-    {#if g.has_logo}<img class="logo" src={api.art(g.slug, 'logo', artV)} alt={g.name} />{:else}<h2>{g.name}</h2>{/if}
+    {#if g.has_logo}<img class="logo" src={api.art(g.slug, 'logo', artV)} alt={g.name} use:logoFit={g.logo_scale} />{:else}<h2>{g.name}</h2>{/if}
     <p bind:this={msg}>Se pornește…</p>
   </div>
 </div>
@@ -41,7 +42,7 @@
   .cov { width: min(280px, 30vw); aspect-ratio: 2 / 3; transform-origin: 0 0; border-radius: var(--r-4); overflow: hidden; background: var(--surface); box-shadow: 0 24px 80px rgb(0 0 0 / .6), 0 0 80px color-mix(in srgb, var(--acc) 35%, transparent) }
   .cov img { width: 100%; height: 100%; object-fit: cover; display: block }
   .ph { display: grid; place-items: center; height: 100%; font: 700 64px var(--font-display); letter-spacing: .04em; color: color-mix(in srgb, var(--c) 35%, white) }
-  .logo { max-width: min(360px, 60vw); max-height: 90px; object-fit: contain }
+  .logo { --lh: 80px; width: calc(var(--lh) * var(--lf, 3) * var(--ls, 1)); max-width: 60vw; max-height: calc(var(--lh) * 1.25 * var(--ls, 1)); object-fit: contain }
   h2 { margin: 0; font: 700 32px var(--font-display); color: var(--fg); text-align: center }
   p { margin: 0; color: var(--fg-2); font-size: 15px; letter-spacing: .04em }
 </style>

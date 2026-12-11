@@ -8,6 +8,7 @@
   import { startGamepad } from './lib/gamepad.js';
   import * as sound from './lib/sound.js';
   import { blurBg, accentFg } from './lib/bg.js';
+  import { logoFit } from './lib/logo.js';
   import Sparkline from './lib/ui/Sparkline.svelte';
   import Heatmap from './lib/ui/Heatmap.svelte';
   import Dialog from './lib/ui/Dialog.svelte';
@@ -434,7 +435,7 @@
           {#key cur.slug}
             {@const d = dur(4) ? Math.round(dur(4) * 1.25) : 0}
             <div in:fly={{ y: 14, duration: d, easing: easeFn() }}>
-              {#if cur.has_logo}<img class="logo" src={api.art(cur.slug, 'logo', artV)} alt={cur.name} onerror={() => miss(cur.slug, 'logo')} />{:else}<h1><span class="nm" use:fit={cur.slug}>{cur.name}</span></h1>{/if}
+              {#if cur.has_logo}<img class="logo" src={api.art(cur.slug, 'logo', artV)} alt={cur.name} use:logoFit={cur.logo_scale} onerror={() => miss(cur.slug, 'logo')} />{:else}<h1><span class="nm" use:fit={cur.slug}>{cur.name}</span></h1>{/if}
             </div>
             <div in:fly={{ y: 14, duration: d, delay: d ? 60 : 0, easing: easeFn() }}>
               <p class="meta">
@@ -650,7 +651,8 @@
   <ArtPicker kind={picker} slug={ent.slug} name={ent.g.name} sgdb={ent.sgdb} onsgdb={id => (ent.sgdb = id)}
     current={entGame?.['has_' + picker] ? api.art(ent.slug, picker, artV) : null}
     bg={entGame?.has_hero ? api.art(ent.slug, 'hero', artV) : entGame?.has_cover ? api.art(ent.slug, 'cover', artV) : null}
-    onapplied={async () => { artV++; await reload(); toast(`${ent.g.name}: ${{ cover: 'copertă aplicată', hero: 'hero aplicat', logo: 'logo aplicat' }[picker]}`, { icon: ImageDown }); }}
+    scale={entGame?.logo_scale ?? 1}
+    onapplied={async sc => { if (picker === 'logo') ent.g.logo_scale = sc; artV++; await reload(); toast(`${ent.g.name}: ${{ cover: 'copertă aplicată', hero: 'hero aplicat', logo: 'logo aplicat' }[picker]}`, { icon: ImageDown }); }}
     onclose={() => (picker = null)} />
 {/if}
 
@@ -795,7 +797,7 @@
   }
   /* left:100% + translateX(-100%) = row width - title width: no var() in keyframes (WebKitGTK froze the measured offset at animation start) */
   @keyframes slide { 0%, 15% { left: 0; transform: none } 85%, 100% { left: 100%; transform: translateX(-100%) } }
-  .logo { display: block; max-width: min(520px, 100%); max-height: clamp(70px, 14vh, 150px); object-fit: contain; object-position: left bottom; filter: drop-shadow(0 4px 24px rgb(0 0 0 / .5)) }
+  .logo { --lh: clamp(70px, 14vh, 150px); display: block; width: calc(var(--lh) * var(--lf, 3) * var(--ls, 1)); max-width: 100%; max-height: calc(var(--lh) * 1.25 * var(--ls, 1)); object-fit: contain; object-position: left bottom; filter: drop-shadow(0 4px 24px rgb(0 0 0 / .5)) }
   .gbar { position: relative; z-index: 2; display: flex; align-items: center; gap: var(--s-3); padding: var(--s-3) var(--s-6); background: rgb(12 16 22 / .88); border-top: 1px solid var(--line) }
   .gt { flex: 1; min-width: 0; font: 700 22px/1.2 var(--font-display); letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
   .gbar .acts { margin: 0 }

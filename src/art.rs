@@ -67,10 +67,38 @@ pub fn accent(img: &DynamicImage) -> (u8, u8, u8) {
     hsl_to_rgb(h, s, 0.65)
 }
 
+/// Crops the transparent border (alpha <= 8) of a logo, so logos with and without padding size alike in the UI.
+/// Fully transparent or opaque-edged images come back unchanged.
+pub fn trim_alpha(img: DynamicImage) -> DynamicImage {
+    let a = img.to_rgba8();
+    let (w, h) = a.dimensions();
+    let (mut x0, mut y0, mut x1, mut y1) = (w, h, 0, 0);
+    for (x, y, p) in a.enumerate_pixels() {
+        if p[3] > 8 {
+            (x0, y0, x1, y1) = (x0.min(x), y0.min(y), x1.max(x), y1.max(y));
+        }
+    }
+    if x0 > x1 || (x0, y0, x1, y1) == (0, 0, w - 1, h - 1) {
+        return img;
+    }
+    img.crop_imm(x0, y0, x1 - x0 + 1, y1 - y0 + 1)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use image::{Rgb, RgbImage};
+    use image::{Rgb, RgbImage, Rgba, RgbaImage};
+
+    #[test]
+    fn trims_transparent_border() {
+        let img = DynamicImage::ImageRgba8(RgbaImage::from_fn(100, 60, |x, y| {
+            if (20..80).contains(&x) && (10..30).contains(&y) { Rgba([255, 255, 255, 255]) } else { Rgba([0, 0, 0, 0]) }
+        }));
+        let t = trim_alpha(img);
+        assert_eq!((t.width(), t.height()), (60, 20));
+        let empty = DynamicImage::ImageRgba8(RgbaImage::new(10, 10));
+        assert_eq!(trim_alpha(empty).width(), 10);
+    }
 
     #[test]
     fn accent_red_and_grey() {

@@ -190,6 +190,7 @@ pub fn create(config: &Path, slug: &str, name: &str, prefix: &Path, proton: &str
         mangohud: false,
         gamemode: false,
         exe_alts: vec![],
+        logo_scale: 1.0,
     };
     crate::game::save(config, slug, &g).map_err(|e| e.to_string())?;
     let _ = rescan(config, slug);

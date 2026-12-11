@@ -64,9 +64,9 @@ fn curl(key: &str, url: &str, out: Option<&Path>) -> Result<String, String> {
     Ok(String::from_utf8_lossy(&o.stdout).into_owned())
 }
 
-fn download(url: &str, slug: &str, kind: &str) -> Result<PathBuf, String> {
+pub fn download(url: &str, slug: &str, kind: &str) -> Result<PathBuf, String> {
     let ext = url_ext(url).ok_or(format!("extensie necunoscută: {url}"))?;
-    let d = std::env::var_os("LPZ_CACHE_DIR").map(PathBuf::from).unwrap_or_else(|| game::home().join(".cache/launcher-pizdos")).join("sgdb");
+    let d = game::cache_dir().join("sgdb");
     std::fs::create_dir_all(&d).map_err(|e| e.to_string())?;
     let p = d.join(format!("{slug}-{kind}.{ext}"));
     curl("", url, Some(&p))?;

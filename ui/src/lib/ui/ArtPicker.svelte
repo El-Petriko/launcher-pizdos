@@ -1,12 +1,14 @@
 <script>
   // Cover/hero/logo picker: SteamGridDB game -> gallery -> select (preview only) -> Aplică saves.
   // props: kind 'cover'|'hero'|'logo', slug, name, sgdb (id or ''), current (url of the image now, or null), bg (url of the game's hero/cover, behind the logo preview),
-  // onsgdb(id) when the user picks a game, onapplied() after a successful save, onclose().
+  // scale (logo size step now), onsgdb(id) when the user picks a game, onapplied(scale) after a successful save, onclose().
+  // Logos are previewed trimmed (api.logoPreview), exactly as they will be saved, at the chosen size step.
   import { Search, LoaderCircle, TriangleAlert, FileImage } from '@lucide/svelte';
   import * as api from '../api.js';
   import Dialog from './Dialog.svelte';
+  import { logoFit, STEPS } from '../logo.js';
 
-  let { kind, slug, name, sgdb = '', current = null, bg = null, onsgdb, onapplied, onclose } = $props();
+  let { kind, slug, name, sgdb = '', current = null, bg = null, scale = 1, onsgdb, onapplied, onclose } = $props();
   const logo = kind === 'logo';
   const hero = kind !== 'cover'; // hero and logo previews are a mini app screen
   let open = $state(true);
@@ -20,6 +22,8 @@
   let sel = $state(null); // { url, src, width, height, file? }; nothing is saved before apply()
   let raw = $state(false); // hero preview without the app's effects
   let applying = $state(false);
+  let sc = $state(scale); // logo size step being previewed
+  const changed = $derived(!!sel || (logo && sc !== scale));
   let gal;
   let token = 0; // ignores stale responses
 
@@ -38,16 +42,25 @@
     catch (e) { if (t === token) err = String(e); } finally { if (t === token) loading = false; }
   }
   function pickGame(h) { onsgdb?.(h.id); load(h.id); }
-  const choose = i => (sel = { url: i.url, src: i.url, width: i.width, height: i.height });
+  let ptok = 0;
+  /** Logo: swaps the selection's src for its trimmed local copy (what Aplică will save). */
+  async function trimmed(s, url, path) {
+    if (!logo) return;
+    const t = ++ptok;
+    try { const p = await api.logoPreview(slug, url, path); if (p && t === ptok && sel === s) { s.file = p; s.src = api.fileUrl(p); s.width = 0; } }
+    catch (e) { if (t === ptok) err = String(e); }
+  }
+  const choose = i => { sel = { url: i.url, src: i.url, width: i.width, height: i.height }; trimmed(sel, i.url, null); };
   async function fromFile() {
-    try { const p = await api.browse('image'); if (p) sel = { file: p, src: api.fileUrl(p), width: 0, height: 0 }; } catch (e) { err = String(e); }
+    try { const p = await api.browse('image'); if (p) { sel = { file: p, src: api.fileUrl(p), width: 0, height: 0 }; trimmed(sel, null, p); } } catch (e) { err = String(e); }
   }
   async function apply() {
-    if (!sel || applying) return;
+    if (!changed || applying) return;
     applying = true; err = '';
     try {
-      await (sel.file ? api.setArtFile(slug, kind, sel.file) : api.setArtUrl(slug, kind, sel.url));
-      await onapplied?.(); open = false;
+      if (sel) await (sel.file ? api.setArtFile(slug, kind, sel.file) : api.setArtUrl(slug, kind, sel.url));
+      if (logo && sc !== scale) await api.setLogoScale(slug, sc);
+      await onapplied?.(sc); open = false;
     } catch (e) { err = String(e); } finally { applying = false; }
   }
 
@@ -56,7 +69,7 @@
 
   function key(e) {
     if (e.target instanceof HTMLInputElement) return;
-    if (e.key === 'Enter') { if (!(e.target instanceof HTMLButtonElement) && sel) { e.preventDefault(); apply(); } return; }
+    if (e.key === 'Enter') { if (!(e.target instanceof HTMLButtonElement) && changed) { e.preventDefault(); apply(); } return; }
     const c = getComputedStyle(gal).gridTemplateColumns.split(' ').length;
     const d = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: c, ArrowUp: -c }[e.key];
     if (d === undefined || !shown.length) return;
@@ -78,7 +91,7 @@
         {#if !raw || logo}
           <div class="shade"></div>
           <div class="ov">
-            {#if logo && src}<img class="lg" {src} alt={name} onload={e => { if (extra && sel?.file && !sel.width) { sel.width = e.currentTarget.naturalWidth; sel.height = e.currentTarget.naturalHeight; } }} />{:else}<b>{name}</b>{/if}
+            {#if logo && src}<img class="lg" {src} alt={name} use:logoFit={extra ? sc : scale} onload={e => { if (extra && sel?.file && !sel.width) { sel.width = e.currentTarget.naturalWidth; sel.height = e.currentTarget.naturalHeight; } }} />{:else}<b>{name}</b>{/if}
             <span class="pl">▶ Joacă</span>
           </div>
         {/if}
@@ -122,11 +135,16 @@
         {:else if !shown.length}<p class="st">Nicio imagine.</p>{/if}
       </div>
       <aside class="prev" class:hero>
-        {#if sel}
+        {#if sel || (logo && current)}
           <div class="pair">
             {@render shot(current, 'Acum')}
-            {@render shot(sel.src, 'Nou', true)}
+            {@render shot(sel?.src ?? current, 'Nou', !!sel)}
           </div>
+          {#if logo}
+            <div class="chips steps" role="group" aria-label="Mărime logo">
+              <span>Mărime</span>{#each STEPS as [v, l]}<button class="ch" class:on={sc === v} onclick={() => (sc = v)}>{l}</button>{/each}
+            </div>
+          {/if}
           {#if kind === 'hero'}<label class="chk"><input type="checkbox" bind:checked={raw} /> Fără efecte</label>{/if}
           {#if off}<p class="warn"><TriangleAlert size={14} /> Nu e ~2:3 ({dim(sel)}): va fi decupată.</p>{/if}
         {:else}
@@ -139,7 +157,7 @@
   {#snippet actions()}
     <button class="btn left" onclick={fromFile} disabled={applying}><FileImage size={15} /> Din fișier…</button>
     <button class="btn" onclick={() => (open = false)} disabled={applying}>Renunță</button>
-    <button class="btn primary" onclick={apply} disabled={!sel || applying}>Aplică</button>
+    <button class="btn primary" onclick={apply} disabled={!changed || applying}>Aplică</button>
   {/snippet}
 </Dialog>
 
@@ -183,8 +201,10 @@
   .shade { position: absolute; inset: 0; background: linear-gradient(90deg, rgb(12 16 22 / .85), rgb(12 16 22 / .2) 60%), linear-gradient(0deg, rgb(12 16 22 / .9), transparent 45%) }
   .ov { position: absolute; left: 7%; bottom: 12%; display: flex; flex-direction: column; align-items: flex-start; gap: calc(20 * var(--k)); text-align: left }
   .ov b { font-size: calc(60 * var(--k)); line-height: 1; font-weight: 600; letter-spacing: -.03em; color: var(--fg) }
-  .lg { max-width: calc(520 * var(--k)); max-height: calc(200 * var(--k)); object-fit: contain; filter: drop-shadow(0 4px 12px rgb(0 0 0 / .5)) }
+  .lg { --lh: calc(100.8 * var(--k)); width: calc(var(--lh) * var(--lf, 3) * var(--ls, 1)); max-width: calc(1100 * var(--k)); max-height: calc(var(--lh) * 1.25 * var(--ls, 1)); object-fit: contain; object-position: left bottom; filter: drop-shadow(0 4px 12px rgb(0 0 0 / .5)) }
   .pl { padding: calc(10 * var(--k)) calc(30 * var(--k)); border-radius: 999px; background: var(--acc); color: #0c1016; font-weight: 600; font-size: calc(17 * var(--k)) }
+  .steps { justify-content: center; align-items: center; font-size: 12px; color: var(--fg-2) }
+  .steps .ch { min-width: 40px }
   .chk { display: flex; gap: 8px; align-items: center; font-size: 13px; justify-content: center; color: var(--fg) }
   .warn, .st { display: flex; align-items: center; gap: 8px; margin: 6px 0 0; font-size: 13px }
   .warn, .err { color: var(--warn, #f2a33a) }
