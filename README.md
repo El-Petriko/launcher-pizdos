@@ -41,7 +41,7 @@ Folosește-l doar cu jocuri pe care le deții.
 ```bash
 git clone https://github.com/El-Petriko/launcher-pizdos.git
 cd launcher-pizdos
-BUILDDIR=/tmp/lpz-build makepkg -si
+BUILDDIR=/tmp/lpz-build makepkg -sif
 ```
 
 `BUILDDIR` e obligatoriu: `PKGBUILD` construiește direct din acest checkout, iar folderul `src/` din repo e codul Rust, nu folderul de lucru al lui `makepkg`. Primul build durează câteva minute (Rust în mod release + interfața web).

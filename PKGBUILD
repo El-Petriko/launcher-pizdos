@@ -1,5 +1,5 @@
 # Local build from this checkout (no push needed). Run from the repo root:
-#   BUILDDIR=/tmp/lpz-build makepkg -si      (BUILDDIR is required: default $startdir/src is the Rust code)
+#   BUILDDIR=/tmp/lpz-build makepkg -sif      (BUILDDIR is required: default $startdir/src is the Rust code)
 pkgname=launcher-pizdos
 pkgver=$(sed -n 's/^version = "\(.*\)"/\1/p' "$startdir/Cargo.toml" | head -1 | tr - _)
 pkgrel=1
